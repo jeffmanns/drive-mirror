@@ -1,6 +1,6 @@
 # How it works
 
-The full walkthrough of the app, step by step. The words in **bold** are defined in [`GLOSSARY.md`](../GLOSSARY.md), and the ADRs mentioned are in [`docs/adr/`](adr/).
+The full walkthrough of the app, step by step. Words in **bold** are terms defined in [`GLOSSARY.md`](../GLOSSARY.md) or the names of buttons and options in the app. The ADRs mentioned are in [`docs/adr/`](adr/).
 
 ## Pairing (the first time only)
 
@@ -32,8 +32,6 @@ Comes before any Approval and says why:
 ## Copies, Anomalies, Moves, Deletions
 
 These are the review steps. Each one is grouped by folder, each folder expands to its files, and Copies, Moves and Deletions each have their own all-or-nothing **Approval**. Nothing is approved until you approve it. Anomalies, Moves and Deletions are skipped when there is nothing in them.
-
-### Anomalies
 
 **Anomalies** are differences that an Update never makes. Copies flags changed files whose Replica copy is newer than the Primary's: the copies Approval still replaces them, as the Primary always wins. A Deep verify also finds **content mismatches**, files with the same size and date on both drives but different contents. They are never copied under the copies Approval. Instead, the Anomalies step lets you choose for each file whether to keep the Replica's copy or overwrite it with the Primary's. An overwritten Replica copy is moved into the Holding area, not destroyed. A file with no choice is left as it is (ADR 0018). Deletions also warns when the **Holding area** still holds files from the previous Update, because approving the new deletions deletes those for good (ADR 0006). Back and Next keep the Approvals and the choices. **Start over**, a drive disconnecting or quitting discards them.
 
