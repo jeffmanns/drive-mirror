@@ -4,8 +4,8 @@ The app was called sync-drive. That name suggests two-way syncing, but the app o
 
 ## The decision
 
-- **The name is Drive Mirror** wherever a person reads it: the window, the menu bar, the Dock, messages, the Update log, the Holding area's `READ ME.txt`, and the docs. The slug is `drive-mirror`, for the package, the repo (`jeffmanns/drive-mirror`) and anything else that needs one. Identifiers in code are `driveMirror`, `DriveMirror` and `DRIVE_MIRROR_`.
-- **ADRs 0001 to 0025 keep the name sync-drive**, file names included. They are a record of what was decided at the time. Where they name sync-drive, read Drive Mirror.
+- **The name is Drive Mirror** wherever a person reads it: the window, the menu bar, the Dock, messages, the Update log, the Holding area's `READ ME.txt`, and the docs. The name does not make "mirror" a word for the Replica or an Update: the glossary still avoids it for both. The slug is `drive-mirror`, for the package, the repo (`jeffmanns/drive-mirror`) and anything else that needs one. Identifiers in code are `driveMirror`, `DriveMirror` and `DRIVE_MIRROR_`.
+- **ADRs 0001 to 0025 keep the name sync-drive**, file names included. They are a record of what was decided at the time. Where they name sync-drive, read Drive Mirror. In particular, the paths ADR 0004 gives for the Pairing and ADR 0019 gives for the last-updated marker and the Update logs now use the new names below.
 - **Nothing is kept from the old name.** There are no constants for the old names, no fallbacks and no migration code. This is safe because no Update had ever run when the app was renamed: the owner had only run the benchmark, which writes nothing to the drives. So no Replica holds a folder or file with an old name, and no Update logs exist on the Mac.
 - **The app's own items on the Replica** are now:
 

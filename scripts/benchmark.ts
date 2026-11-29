@@ -160,7 +160,7 @@ function seconds(nanoseconds: bigint): number {
   return Number(nanoseconds) / 1e9;
 }
 
-/** Where the app keeps its Pairing, as in src/app/main.ts. */
+/** Where the app keeps its Pairing: its folder in Application Support, as `app.getPath("userData")` gives it in src/app/main.ts. */
 const PAIRING_FILE =
   process.env.DRIVE_MIRROR_PAIRING_FILE ?? join(homedir(), "Library", "Application Support", "Drive Mirror", "pairing.json");
 

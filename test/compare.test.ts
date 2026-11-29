@@ -240,6 +240,7 @@ describe("Quick compare", () => {
     for (const [name, item] of [
       [HOLDING_AREA, `${HOLDING_AREA}/mine.txt`],
       [HOLDING_AREA.toUpperCase(), `${HOLDING_AREA.toUpperCase()}/mine.txt`],
+      [HOLDING_AREA.toLowerCase(), `${HOLDING_AREA.toLowerCase()}/mine.txt`],
       [INCOMING_FOLDER, `${INCOMING_FOLDER}/mine.txt`],
       [INCOMING_FOLDER.toUpperCase(), `${INCOMING_FOLDER.toUpperCase()}/mine.txt`],
       [LAST_UPDATED_MARKER, LAST_UPDATED_MARKER],

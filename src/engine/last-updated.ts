@@ -10,8 +10,8 @@ import { matchKey } from "./scan.ts";
 export const LAST_UPDATED_MARKER = ".drive-mirror-last-updated";
 
 /**
- * The format version of the last-updated marker this version of Drive Mirror writes. Fields may be added without
- * raising it, as readers ignore unknown ones; renaming, removing or reshaping a field raises it, and
+ * The format version of the last-updated marker this version of Drive Mirror writes. Fields may be
+ * added without raising it, as readers ignore unknown ones; renaming, removing or reshaping a field raises it, and
  * this version must then still read every earlier version (ADR 0019).
  */
 const MARKER_VERSION = 1;
@@ -51,8 +51,8 @@ export interface FolderUpdated extends Updated {
 
 /**
  * What the last-updated marker on `replica` records, or `undefined` when there is none, as on a
- * Replica Drive Mirror has never updated. Reads only. Rejects if the marker is damaged, or was written by
- * a newer version of Drive Mirror in a format this one does not know.
+ * Replica that Drive Mirror has never updated. Reads only. Rejects if the marker is damaged, or was
+ * written by a newer version of Drive Mirror in a format this one does not know.
  */
 export async function readLastUpdated(replica: string): Promise<LastUpdated | undefined> {
   let text: string;
