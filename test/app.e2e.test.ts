@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { after, describe, it } from "node:test";
 import { _electron as electron } from "playwright-core";
 import { pairDrives, writePairing } from "../src/engine/index.ts";
+import { HOLDING_AREA } from "../src/engine/holding-area.ts";
 import { formatDay } from "../src/format.ts";
 import { MacVolumes } from "../src/macos/volume-identity.ts";
 import { makeDiskImageTree, makeTree, removeTrees, snapshotTree } from "./helpers/trees.ts";
@@ -27,7 +28,7 @@ describe("the desktop app", () => {
     );
     const replica = await makeDiskImageTree(
       // notes.txt matches by size and date, but not by contents: only a Deep verify finds it.
-      { "readme.txt": "old", "old.txt": "only here", "sync-drive Holding Area/earlier.txt": "held", "notes.txt": "zzzz" },
+      { "readme.txt": "old", "old.txt": "only here", [`${HOLDING_AREA}/earlier.txt`]: "held", "notes.txt": "zzzz" },
       { name: "Smoke Replica" },
     );
     const pairingFile = join(await makeTree(), "pairing.json");
@@ -46,7 +47,7 @@ describe("the desktop app", () => {
       // The tests run on Electron's own runtime, so this is the Electron the app runs on.
       executablePath: process.execPath,
       args: [PROJECT],
-      env: { ...env, SYNC_DRIVE_PAIRING_FILE: pairingFile },
+      env: { ...env, DRIVE_MIRROR_PAIRING_FILE: pairingFile },
     });
     phase("launch");
     try {
@@ -54,7 +55,7 @@ describe("the desktop app", () => {
       window.setDefaultTimeout(30_000);
       phase("first window");
       await window.getByText('"Smoke Primary"').waitFor();
-      await window.getByText("sync-drive has not updated the whole Replica yet.").waitFor();
+      await window.getByText("Drive Mirror has not updated the whole Replica yet.").waitFor();
       phase("Start screen");
       await window.getByLabel("Exclude:").fill("*.tmp");
       await window.getByRole("button", { name: "Limit to one folder…" }).click({ trial: true, timeout: 5_000 });
@@ -111,8 +112,8 @@ describe("the desktop app", () => {
     assert.equal(await readFile(join(replica, "readme.txt"), "utf8"), "changed!");
     assert.equal(await readFile(join(replica, "notes.txt"), "utf8"), "AAAA", "the content mismatch is overwritten, as chosen");
     assert.equal(await readdir(join(replica, "Photos")).then((names) => names.includes("scratch.tmp")), false, "the Exclusion is never copied");
-    assert.equal(await readFile(join(replica, "sync-drive Holding Area", "old.txt"), "utf8"), "only here");
-    assert.equal(await readdir(join(replica, "sync-drive Holding Area")).then((names) => names.includes("earlier.txt")), false);
+    assert.equal(await readFile(join(replica, HOLDING_AREA, "old.txt"), "utf8"), "only here");
+    assert.equal(await readdir(join(replica, HOLDING_AREA)).then((names) => names.includes("earlier.txt")), false);
     assert.deepEqual(await primarySnapshot(primary), primaryBefore);
     phase("checks");
   });
@@ -120,7 +121,7 @@ describe("the desktop app", () => {
 
 /**
  * Everything on the Primary but `.fseventsd`: macOS's own log of file changes, which macOS itself
- * writes on any drive mounted normally, as the Primary is again after the Update. sync-drive never
+ * writes on any drive mounted normally, as the Primary is again after the Update. Drive Mirror never
  * writes it, and every comparison skips it.
  */
 async function primarySnapshot(primary: string): Promise<string[]> {

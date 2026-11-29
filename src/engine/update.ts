@@ -14,7 +14,7 @@ import type { DriveKind } from "./volumes.ts";
 import { checkFreeSpace, safetyStopApplies } from "./safety-stops.ts";
 import { readLimitsFor } from "./reads-at-once.ts";
 import { matchKey, readFailure } from "./scan.ts";
-import { isSyncDriveItem } from "./sync-drive-items.ts";
+import { isDriveMirrorItem } from "./drive-mirror-items.ts";
 
 /** What the user has approved for an Update. Nothing is written without `update`. */
 export interface Approvals {
@@ -532,7 +532,7 @@ async function updateInto(result: UpdateResult, report: Report, approvals: Appro
       await recordUpdate(setup.replica, incoming, setup.now ?? new Date(), leftUndone(result, report, approvals), only);
     } catch (error) {
       // Everything else was done, so the Update did not stop: Start goes on showing the earlier date.
-      result.notRecorded = `sync-drive could not write it there (${(error as Error).message})`;
+      result.notRecorded = `Drive Mirror could not write it there (${(error as Error).message})`;
     }
   }
   await rm(incoming, { recursive: true, force: true });
@@ -598,7 +598,7 @@ async function removeEmptiedFolders(path: string, setup: UpdateSetup): Promise<v
 /**
  * Rejects if a folder holding `path` (relative to the top of the Replica, below it) is a shortcut
  * (symbolic link), since a write through it would land wherever it points: elsewhere on the
- * Replica, or even on the Primary. sync-drive never makes shortcuts, but a Replica filled or
+ * Replica, or even on the Primary. Drive Mirror never makes shortcuts, but a Replica filled or
  * edited by another tool can have one where the Primary has a real folder. Reads only. Stops at
  * the first folder that does not exist, as nothing below it can be a shortcut. A shortcut made
  * between this check and the write is not caught; the owner is not expected to edit the Replica
@@ -641,7 +641,7 @@ function foldersAlong(folder: string): string[] {
 
 /** Why nothing was written for a file whose Replica path goes through the shortcut `folder`. */
 function shortcutReason(folder: string): string {
-  return `the Replica folder "${folder}" is a shortcut (symbolic link), and sync-drive never writes through one`;
+  return `the Replica folder "${folder}" is a shortcut (symbolic link), and Drive Mirror never writes through one`;
 }
 
 /** Whether anything, even a broken shortcut, is at `path`. */
@@ -742,14 +742,14 @@ function isWithin(folder: string, path: string): boolean {
 
 /**
  * Rejects a report path that is not plainly a path inside the drive, such as one with `..` in it,
- * or one inside sync-drive's own items on the Replica.
+ * or one inside Drive Mirror's own items on the Replica.
  */
 function assertInsideDrive(path: string): void {
   const parts = path.split("/");
   if (isAbsolute(path) || parts.some((part) => part === "" || part === "." || part === "..")) {
     throw new Error(`"${path}" is not a path inside the drive; nothing was written`);
   }
-  if (isSyncDriveItem(parts[0]!)) {
-    throw new Error(`"${path}" is inside sync-drive's own "${parts[0]}"; nothing was written`);
+  if (isDriveMirrorItem(parts[0]!)) {
+    throw new Error(`"${path}" is inside Drive Mirror's own "${parts[0]}"; nothing was written`);
   }
 }

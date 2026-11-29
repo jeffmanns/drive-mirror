@@ -422,8 +422,8 @@ export type Action =
   | { type: "restart" }
   | { type: "apply" };
 
-/** What the preload script gives the screens, as `window.syncDrive`. */
-export interface SyncDriveBridge {
+/** What the preload script gives the screens, as `window.driveMirror`. */
+export interface DriveMirrorBridge {
   state(): Promise<FlowState>;
   send(action: Action): Promise<void>;
   /** Calls `listener` with every new state. Returns a function that stops the calls. */
@@ -433,7 +433,7 @@ export interface SyncDriveBridge {
 /** Why `drives`, the connected drives that could be paired, cannot be paired yet, or `undefined` if they can. */
 export function whyCannotPair(drives: CandidateDrive[]): string | undefined {
   if (drives.length === 0) {
-    return "Connect the Primary and the Replica. sync-drive lists external drives and mounted disk images, never the Mac's own disk.";
+    return "Connect the Primary and the Replica. Drive Mirror lists external drives and mounted disk images, never the Mac's own disk.";
   }
   if (drives.length === 1) return `Only one drive is connected: "${drives[0]!.name}". Connect the other one too.`;
   if (drives.length > 2) {
@@ -443,7 +443,7 @@ export function whyCannotPair(drives: CandidateDrive[]): string | undefined {
   const [first, second] = drives as [CandidateDrive, CandidateDrive];
   if (first.id === second.id) {
     return (
-      `"${first.name}" and "${second.name}" have the same volume ID (${first.id}), so sync-drive cannot tell them apart. ` +
+      `"${first.name}" and "${second.name}" have the same volume ID (${first.id}), so Drive Mirror cannot tell them apart. ` +
       "One is probably a block-level copy of the other. Connect a different drive in place of one of them."
     );
   }
@@ -522,7 +522,7 @@ export function lastUpdatedLines(lastUpdated: ReplicaLastUpdated, now: Date): st
   const { wholeDrive, folders } = lastUpdated;
   const updates = [...(wholeDrive === undefined ? [] : [wholeDrive]), ...folders];
   return [
-    wholeDrive === undefined ? "sync-drive has not updated the whole Replica yet." : `Replica last ${partly(wholeDrive)}updated ${when(wholeDrive)}${undone(wholeDrive)}`,
+    wholeDrive === undefined ? "Drive Mirror has not updated the whole Replica yet." : `Replica last ${partly(wholeDrive)}updated ${when(wholeDrive)}${undone(wholeDrive)}`,
     ...folders.map((entry) =>
       `${wholeDrive === undefined ? "Only" : "Since then, only"} the folder "${entry.folder}" was ${partly(entry)}updated: ${when(entry)}${undone(entry)}`,
     ),

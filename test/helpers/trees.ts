@@ -22,7 +22,7 @@ const mountedImages: string[] = [];
 
 /** Builds a real directory tree in a fresh temporary directory and returns its path. */
 export async function makeTree(spec: TreeSpec = {}): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "sync-drive-test-"));
+  const root = await mkdtemp(join(tmpdir(), "drive-mirror-test-"));
   created.push(root);
   await writeTree(root, spec);
   return root;
@@ -46,7 +46,7 @@ export async function makeDiskImageTree(
   spec: TreeSpec = {},
   {
     fileSystem = "APFS",
-    name = "sync-drive-test",
+    name = "drive-mirror-test",
     size = "8m",
     inVolumes = false,
     readOnly = false,

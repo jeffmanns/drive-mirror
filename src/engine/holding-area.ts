@@ -7,7 +7,7 @@ import { formatDay } from "../format.ts";
  * longer on the Primary, keeping their folder paths. They stay there until the next Update whose
  * deletions are confirmed, which empties it first (ADR 0006). It never appears in a comparison.
  */
-export const HOLDING_AREA = "sync-drive Holding Area";
+export const HOLDING_AREA = "Drive Mirror Holding Area";
 
 /** The note inside the Holding area that tells whoever opens it what it is. */
 export const HOLDING_AREA_README = "READ ME.txt";
@@ -16,9 +16,9 @@ export const HOLDING_AREA_README = "READ ME.txt";
 export function holdingAreaReadme(date: Date): string {
   const day = formatDay(date);
   return [
-    "sync-drive Holding Area",
+    HOLDING_AREA,
     "",
-    `These files were moved here by sync-drive, most recently by the Update on ${day}.`,
+    `These files were moved here by Drive Mirror, most recently by the Update on ${day}.`,
     "Each was either no longer on the Primary drive, or the Replica's copy of a file",
     "whose contents differed, which you chose to overwrite with the Primary's copy.",
     "They keep their original folder paths.",
@@ -42,11 +42,8 @@ export interface HoldingAreaContents {
   lastAddedOn?: string;
 }
 
-/**
- * The day in a `READ ME.txt` written by `holdingAreaReadme`, or by an earlier sync-drive, which said
- * "moved here by the sync-drive Update on <day>" before the Holding area also kept overwritten copies.
- */
-const README_DAY = /(?:most recently by the Update on|by the sync-drive Update on) (\d{1,2} [A-Z][a-z]+ \d{4})/;
+/** The day in a `READ ME.txt` written by `holdingAreaReadme`. */
+const README_DAY = /most recently by the Update on (\d{1,2} [A-Z][a-z]+ \d{4})/;
 
 /**
  * What the Holding area at the top level of `replica` holds, and when it was last added to. Reads

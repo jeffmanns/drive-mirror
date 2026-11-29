@@ -1,5 +1,4 @@
 import { watch } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from "electron";
@@ -18,9 +17,11 @@ import { CHANNELS, type Action } from "./view.ts";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCREENS = join(HERE, "renderer", "index.html");
 
-/** Where the Pairing is stored. The smoke test points it elsewhere. */
-const PAIRING_FILE =
-  process.env.SYNC_DRIVE_PAIRING_FILE ?? join(homedir(), "Library", "Application Support", "sync-drive", "pairing.json");
+/** The name the menu bar, the Dock and the app's folder in `~/Library/Application Support` all show. */
+app.setName("Drive Mirror");
+
+/** Where the Pairing is stored: in the app's own folder, beside Electron's data. The smoke test points it elsewhere. */
+const PAIRING_FILE = process.env.DRIVE_MIRROR_PAIRING_FILE ?? join(app.getPath("userData"), "pairing.json");
 
 /** Where the Exclusions are stored: beside the Pairing. */
 const EXCLUSIONS_FILE = exclusionsFileBeside(PAIRING_FILE);
@@ -62,7 +63,7 @@ app.on("before-quit", (event) => {
 });
 
 app.whenReady().then(start, (error: unknown) => {
-  dialog.showErrorBox("sync-drive could not start", String(error));
+  dialog.showErrorBox("Drive Mirror could not start", String(error));
   app.quit();
 });
 
@@ -74,7 +75,7 @@ async function start(): Promise<void> {
     height: 720,
     minWidth: 640,
     minHeight: 480,
-    title: "sync-drive",
+    title: "Drive Mirror",
     webPreferences: {
       preload: join(HERE, "preload.cjs"),
       contextIsolation: true,
@@ -179,6 +180,6 @@ function watchDrives(): void {
 /** Rejects IPC from anything but the app's own screens. */
 function assertFromScreens(event: IpcMainInvokeEvent): void {
   if (event.senderFrame?.url !== pathToFileURL(SCREENS).href) {
-    throw new Error("sync-drive only answers its own screens");
+    throw new Error("Drive Mirror only answers its own screens");
   }
 }

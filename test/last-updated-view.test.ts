@@ -66,10 +66,10 @@ describe("When the Replica was last updated, on Start", () => {
     ]);
   });
 
-  it("says when sync-drive has never updated the whole Replica", () => {
-    assert.deepEqual(lastUpdatedLines({ known: true, folders: [] }, NOW), ["sync-drive has not updated the whole Replica yet."]);
+  it("says when Drive Mirror has never updated the whole Replica", () => {
+    assert.deepEqual(lastUpdatedLines({ known: true, folders: [] }, NOW), ["Drive Mirror has not updated the whole Replica yet."]);
     assert.deepEqual(lastUpdatedLines({ known: true, folders: [{ folder: "Photos", updated: at(2026, 11, 24).toISOString() }] }, NOW), [
-      "sync-drive has not updated the whole Replica yet.",
+      "Drive Mirror has not updated the whole Replica yet.",
       'Only the folder "Photos" was updated: today, on 24 November 2026.',
     ]);
   });

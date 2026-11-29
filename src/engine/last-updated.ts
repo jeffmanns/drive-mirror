@@ -7,12 +7,12 @@ import { matchKey } from "./scan.ts";
  * The hidden file at the top level of the Replica that records when it was last updated. It never
  * appears in a comparison.
  */
-export const LAST_UPDATED_MARKER = ".sync-drive-last-updated";
+export const LAST_UPDATED_MARKER = ".drive-mirror-last-updated";
 
 /**
- * The format version of the last-updated marker this sync-drive writes. Fields may be added without
- * raising it, as readers ignore unknown ones; renaming, removing or reshaping a field raises it, and
- * this sync-drive must then still read every earlier version (ADR 0019).
+ * The format version of the last-updated marker this version of Drive Mirror writes. Fields may be
+ * added without raising it, as readers ignore unknown ones; renaming, removing or reshaping a field raises it, and
+ * this version must then still read every earlier version (ADR 0019).
  */
 const MARKER_VERSION = 1;
 
@@ -51,8 +51,8 @@ export interface FolderUpdated extends Updated {
 
 /**
  * What the last-updated marker on `replica` records, or `undefined` when there is none, as on a
- * Replica sync-drive has never updated. Reads only. Rejects if the marker is damaged, or was written by
- * a newer sync-drive in a format this one does not know.
+ * Replica that Drive Mirror has never updated. Reads only. Rejects if the marker is damaged, or was
+ * written by a newer version of Drive Mirror in a format this one does not know.
  */
 export async function readLastUpdated(replica: string): Promise<LastUpdated | undefined> {
   let text: string;
@@ -71,8 +71,8 @@ export async function readLastUpdated(replica: string): Promise<LastUpdated | un
   const version = isObject(data) ? data.version : undefined;
   if (typeof version === "number" && Number.isInteger(version) && version > MARKER_VERSION) {
     throw new Error(
-      "The record of when the Replica was last updated was written by a newer version of sync-drive. " +
-        "Update sync-drive to see it; an Update with this version replaces it.",
+      "The record of when the Replica was last updated was written by a newer version of Drive Mirror. " +
+        "Update Drive Mirror to see it; an Update with this version replaces it.",
     );
   }
   if (version !== MARKER_VERSION || !isLastUpdated(data)) {
@@ -88,7 +88,7 @@ export async function readLastUpdated(replica: string): Promise<LastUpdated | un
  * Records on `replica` that an Update finished at `now`, leaving `leftUndone` items undone: of the
  * whole drive, or limited to the folder `only`. Written under a temporary name in `incoming` (on the
  * Replica) and renamed into place, so a half-written marker is never left behind. A damaged marker, or
- * one from a newer sync-drive, is replaced; it then knows only this Update.
+ * one from a newer version of Drive Mirror, is replaced; it then knows only this Update.
  */
 export async function recordUpdate(replica: string, incoming: string, now: Date, leftUndone: number, only?: string): Promise<void> {
   const previous = await readLastUpdated(replica).catch(() => undefined);

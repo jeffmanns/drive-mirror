@@ -26,8 +26,8 @@ if (folder === undefined || !(files > 0) || !(megabytes > 0)) {
   process.exit(2);
 }
 
-const sources = await mkdtemp(join(tmpdir(), "sync-drive-read-back-timing-"));
-const copies = join(folder, `sync-drive-read-back-timing-${process.pid}`);
+const sources = await mkdtemp(join(tmpdir(), "drive-mirror-read-back-timing-"));
+const copies = join(folder, `drive-mirror-read-back-timing-${process.pid}`);
 try {
   await mkdir(copies);
   const copier = new MacFileCopier();

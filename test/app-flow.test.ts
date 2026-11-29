@@ -8,7 +8,9 @@ import { Flow } from "../src/app/flow.ts";
 import type { FlowState } from "../src/app/view.ts";
 import { freeSpaceExplanation, notRecordedWarning, onlyFolderDeletionsWarning, onlyFolderNote, safetyStopExplanation } from "../src/app/view.ts";
 import { compare, type FileCopier } from "../src/engine/index.ts";
-import { holdingAreaReadme } from "../src/engine/holding-area.ts";
+import { HOLDING_AREA, holdingAreaReadme } from "../src/engine/holding-area.ts";
+import { INCOMING_FOLDER } from "../src/engine/incoming.ts";
+import { LAST_UPDATED_MARKER } from "../src/engine/last-updated.ts";
 import { formatDay } from "../src/format.ts";
 import { MacFileCopier } from "../src/macos/file-copier.ts";
 import { MacUncachedHasher } from "../src/macos/uncached-hasher.ts";
@@ -30,7 +32,7 @@ async function makePrimary(spec: TreeSpec = {}): Promise<string> {
   return path;
 }
 
-/** Stands in for the owner changing the Primary themselves, such as between a comparison and Apply: what sync-drive must leave untouched is the Primary as it is now. */
+/** Stands in for the owner changing the Primary themselves, such as between a comparison and Apply: what Drive Mirror must leave untouched is the Primary as it is now. */
 async function ownerChangesPrimary(path: string, change: () => Promise<void>): Promise<void> {
   await change();
   primaries.find((primary) => primary.path === path)!.before = await snapshotTree(path);
@@ -49,7 +51,7 @@ async function testMac(copier: FileCopier = new MacFileCopier()) {
   const itemCounter = new FakeItemCounter();
   // Every drive spinning, so one file is copied at a time, unless a test says otherwise.
   const driveKind = new FakeDriveKind();
-  const pairingFile = join(await makeTree(), "sync-drive", "pairing.json");
+  const pairingFile = join(await makeTree(), "Drive Mirror", "pairing.json");
   const exclusionsFile = join(dirname(pairingFile), "exclusions.json");
   const updateLogFolder = join(dirname(pairingFile), "Update logs");
   const solidStateMarksFile = join(dirname(pairingFile), "solid-state-marks.json");
@@ -756,7 +758,7 @@ describe("app flow: refusals", () => {
     assert.equal(stateOf(flow).error, undefined);
     assert.equal(stateOf(flow).moved.length, 101);
     const after = await snapshotTree(replica);
-    assert.equal(after.some((line) => line.includes("sync-drive Holding Area/gone/0.txt")), true);
+    assert.equal(after.some((line) => line.includes(`${HOLDING_AREA}/gone/0.txt`)), true);
     assert.equal(after.some((line) => line.startsWith("file new.txt ")), true);
   });
 
@@ -834,7 +836,7 @@ describe("app flow: refusals", () => {
   });
 
   it("stops on the refusal screen when the Replica lacks the free space, naming the space needed and free and the Holding area's size", async () => {
-    const { flow, replica } = await pairedWithoutRoom({ "sync-drive Holding Area/old.mov": "x".repeat(5_000) });
+    const { flow, replica } = await pairedWithoutRoom({ [`${HOLDING_AREA}/old.mov`]: "x".repeat(5_000) });
     const replicaBefore = await snapshotTree(replica);
 
     await flow.compare();
@@ -989,7 +991,7 @@ describe("app flow: Deletions", () => {
     assert.deepEqual(stateOf(flow).copied, []);
     assert.deepEqual(stateOf(flow).moved, [{ path: "Docs/old.pdf", size: 3 }]);
     assert.deepEqual(stateOf(flow).notMoved, []);
-    assert.equal(await readFile(join(replica, "sync-drive Holding Area", "Docs", "old.pdf"), "utf8"), "abc");
+    assert.equal(await readFile(join(replica, HOLDING_AREA, "Docs", "old.pdf"), "utf8"), "abc");
     const after = await compare(primary, replica);
     assert.equal(after.deleted.count, 0);
     assert.equal(after.new.count, 2, "the copies were not approved, so nothing was copied");
@@ -1008,7 +1010,7 @@ describe("app flow: Deletions", () => {
     await flow.apply();
     assert.deepEqual(stateOf(flow).moved, [{ path: "Docs/first.txt", size: 5 }]);
     flow.restart();
-    return { ...paired, holding: join(paired.replica, "sync-drive Holding Area") };
+    return { ...paired, holding: join(paired.replica, HOLDING_AREA) };
   }
 
   it("warns with the deletions, after Copies, what the Holding area holds, which approving deletes for good", async () => {
@@ -1131,8 +1133,8 @@ describe("app flow: Deletions", () => {
   });
 
   it("lists what was moved and copied when the Update stops partway", async () => {
-    const { flow, replica } = await pairedMac({ "new.txt": "new" }, { "gone.txt": "gone", ".sync-drive-incoming/stuck": "left over" });
-    const stuck = join(replica, ".sync-drive-incoming", "stuck");
+    const { flow, replica } = await pairedMac({ "new.txt": "new" }, { "gone.txt": "gone", [`${INCOMING_FOLDER}/stuck`]: "left over" });
+    const stuck = join(replica, INCOMING_FOLDER, "stuck");
     // Locked, so emptying the Incoming folder fails after the deletions have moved.
     await promisify(execFile)("chflags", ["uchg", stuck]);
     try {
@@ -1205,7 +1207,7 @@ describe("app flow: Moves", () => {
     assert.deepEqual(stateOf(flow).notRenamed, []);
     assert.deepEqual(stateOf(flow).copied, []);
     assert.deepEqual(stateOf(flow).moved, []);
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "Photos", "gone.txt"], "no Holding area");
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, "Photos", "gone.txt"], "no Holding area");
     const after = await compare(primary, replica);
     assert.equal(after.moves.count, 0);
     assert.deepEqual(after.new.files, [{ path: "new.txt", size: 3 }]);
@@ -1333,8 +1335,8 @@ describe("app flow: the Primary read-only during the Update", () => {
   });
 
   it("remounts the Primary normally when the Update stops partway", async () => {
-    const { flow, remounter, primary, replica } = await pairedMac({ "new.txt": "new" }, { ".sync-drive-incoming/stuck": "left over" });
-    const stuck = join(replica, ".sync-drive-incoming", "stuck");
+    const { flow, remounter, primary, replica } = await pairedMac({ "new.txt": "new" }, { [`${INCOMING_FOLDER}/stuck`]: "left over" });
+    const stuck = join(replica, INCOMING_FOLDER, "stuck");
     // Locked, so emptying the Incoming folder fails and the Update stops.
     await promisify(execFile)("chflags", ["uchg", stuck]);
     try {
@@ -1526,13 +1528,13 @@ describe("app flow: Exclusions", () => {
     assert.deepEqual(stateOf(flow).failed, []);
     const files = (await readdir(replica, { recursive: true, withFileTypes: true })).filter((entry) => !entry.isDirectory());
     assert.deepEqual(files.map((entry) => join(entry.parentPath, entry.name).slice(replica.length + 1)).sort(), [
-      ".sync-drive-last-updated",
+      LAST_UPDATED_MARKER,
+      `${HOLDING_AREA}/Docs/gone.pdf`,
+      `${HOLDING_AREA}/READ ME.txt`,
       "New/photo.jpg",
       "Old/photo.jpg",
       "Scratch/old.txt",
       "Work/keep.txt",
-      "sync-drive Holding Area/Docs/gone.pdf",
-      "sync-drive Holding Area/READ ME.txt",
     ]);  });
 
   it("refuses to compare, saying why, when the saved Exclusions are damaged", async () => {
@@ -1585,13 +1587,13 @@ describe("app flow: limiting a run to one folder", () => {
     assert.equal(stateOf(flow).only, "Photos/2019");
     const files = (await readdir(replica, { recursive: true, withFileTypes: true })).filter((entry) => !entry.isDirectory());
     assert.deepEqual(files.map((entry) => join(entry.parentPath, entry.name).slice(replica.length + 1)).sort(), [
-      ".sync-drive-last-updated",
+      LAST_UPDATED_MARKER,
+      `${HOLDING_AREA}/Photos/2019/arrived.jpg`,
+      `${HOLDING_AREA}/READ ME.txt`,
       "Photos/2019/Iceland/moved.jpg",
       "Photos/2019/new.jpg",
       "Photos/2020/gone.jpg",
       "old.txt",
-      "sync-drive Holding Area/Photos/2019/arrived.jpg",
-      "sync-drive Holding Area/READ ME.txt",
     ]);
     const [log] = await updateLogs();
     assert.match(log!, /^Limited to the folder: "Photos\/2019"$/m);
@@ -1617,7 +1619,7 @@ describe("app flow: limiting a run to one folder", () => {
     assert.equal(stateOf(flow).notRecorded, because);
     const [log] = await updateLogs();
     assert.ok(log!.split("\n").includes(notRecordedWarning(because)), "the log says so too");
-    assert.equal(await readdir(replica).then((names) => names.includes(".sync-drive-last-updated")), false);
+    assert.equal(await readdir(replica).then((names) => names.includes(LAST_UPDATED_MARKER)), false);
   });
 
   it("goes back to the whole drive when asked, or when the top of the Primary is chosen", async () => {
@@ -1865,7 +1867,7 @@ describe("app flow: Deep verify and Anomalies", () => {
     assert.equal(logs.length, 1);
     assert.equal(stateOf(flow).updateLog.endsWith(" Update.txt"), true);
     const [heading, finished, ...rest] = logs[0]!.split("\n");
-    assert.equal(heading, "sync-drive Update log");
+    assert.equal(heading, "Drive Mirror Update log");
     assert.match(finished!, /^Finished: \d{1,2} [A-Z][a-z]+ \d{4} at \d{2}:\d{2}:\d{2}$/);
     const { pairing } = stateOf(flow);
     assert.deepEqual(rest, [
@@ -1949,7 +1951,7 @@ describe("app flow: the Holding area on the Result", () => {
   it("counts what an earlier Update left there too, even when this one added nothing", async () => {
     const { flow } = await pairedMac(
       { "a.txt": "same", "new.txt": "new" },
-      { "a.txt": "same", "sync-drive Holding Area/old.txt": "held", "sync-drive Holding Area/READ ME.txt": holdingAreaReadme(new Date(2026, 5, 3)) },
+      { "a.txt": "same", [`${HOLDING_AREA}/old.txt`]: "held", [`${HOLDING_AREA}/READ ME.txt`]: holdingAreaReadme(new Date(2026, 5, 3)) },
     );
     await flow.compare();
     flow.approveCopies(true);
@@ -1962,7 +1964,7 @@ describe("app flow: the Holding area on the Result", () => {
 });
 
 describe("app flow: when the Replica was last updated", () => {
-  it("shows on Start that sync-drive has never updated a fresh Replica", async () => {
+  it("shows on Start that Drive Mirror has never updated a fresh Replica", async () => {
     const { flow } = await pairedMac();
 
     assert.deepEqual(stateOf(flow).lastUpdated, { known: true, folders: [] });
@@ -1988,7 +1990,7 @@ describe("app flow: when the Replica was last updated", () => {
   });
 
   it("never shows the date from before the Update on Start after Done", async () => {
-    const { flow } = await pairedMac({ "a.txt": "a" }, { ".sync-drive-last-updated": '{"version":1,"wholeDrive":{"updated":"2026-08-20T10:00:00.000Z"},"folders":[]}' });
+    const { flow } = await pairedMac({ "a.txt": "a" }, { [LAST_UPDATED_MARKER]: '{"version":1,"wholeDrive":{"updated":"2026-08-20T10:00:00.000Z"},"folders":[]}' });
     await flow.compare();
     flow.approveCopies(true);
     toSummary(flow);
@@ -2007,7 +2009,7 @@ describe("app flow: when the Replica was last updated", () => {
   });
 
   it("says the Replica must be connected to know, and reads it once it is", async () => {
-    const { flow, volumes, replica, open } = await pairedMac({}, { ".sync-drive-last-updated": '{"version":1,"wholeDrive":{"updated":"2026-08-20T10:00:00.000Z"},"folders":[]}' });
+    const { flow, volumes, replica, open } = await pairedMac({}, { [LAST_UPDATED_MARKER]: '{"version":1,"wholeDrive":{"updated":"2026-08-20T10:00:00.000Z"},"folders":[]}' });
     volumes.disconnect(replica);
     const reopened = await open();
 
@@ -2021,7 +2023,7 @@ describe("app flow: when the Replica was last updated", () => {
   });
 
   it("says when the marker is damaged, and still compares", async () => {
-    const { flow } = await pairedMac({ "a.txt": "a" }, { ".sync-drive-last-updated": "garbage" });
+    const { flow } = await pairedMac({ "a.txt": "a" }, { [LAST_UPDATED_MARKER]: "garbage" });
 
     assert.equal(stateOf(flow).lastUpdated.known, false);
     assert.match(stateOf(flow).lastUpdated.reason, /damaged/);
@@ -2029,11 +2031,11 @@ describe("app flow: when the Replica was last updated", () => {
     assert.equal(stateOf(flow).step, "copies");
   });
 
-  it("says when the marker was written by a newer sync-drive, not that it is damaged", async () => {
-    const { flow } = await pairedMac({ "a.txt": "a" }, { ".sync-drive-last-updated": '{"version":2,"wholeDrive":{"updated":"2026-08-20T10:00:00.000Z"},"folders":[]}' });
+  it("says when the marker was written by a newer Drive Mirror, not that it is damaged", async () => {
+    const { flow } = await pairedMac({ "a.txt": "a" }, { [LAST_UPDATED_MARKER]: '{"version":2,"wholeDrive":{"updated":"2026-08-20T10:00:00.000Z"},"folders":[]}' });
 
     assert.equal(stateOf(flow).lastUpdated.known, false);
-    assert.match(stateOf(flow).lastUpdated.reason, /written by a newer version of sync-drive/);
+    assert.match(stateOf(flow).lastUpdated.reason, /written by a newer version of Drive Mirror/);
     assert.doesNotMatch(stateOf(flow).lastUpdated.reason, /damaged/);
     await flow.compare();
     assert.equal(stateOf(flow).step, "copies");
@@ -2173,7 +2175,7 @@ describe("app flow: marking a drive as solid state", () => {
       const { updateLog: ___, pairing: ____, ...result } = stateOf(flow);
       // Folders and files are made when the Update runs, and the last-updated marker holds its time, so only the
       // other files' names, sizes and contents can match from one run to another.
-      const files = (await snapshotTree(replica)).filter((line) => line.startsWith("file ") && !line.startsWith("file .sync-drive-last-updated ")).map((line) => line.replace(/ size=(\d+) .* (sha256=\S+).*$/, " $1 $2"));
+      const files = (await snapshotTree(replica)).filter((line) => line.startsWith("file ") && !line.startsWith(`file ${LAST_UPDATED_MARKER} `)).map((line) => line.replace(/ size=(\d+) .* (sha256=\S+).*$/, " $1 $2"));
       return { review, result, most: counts.most, replica: files };
     };
 

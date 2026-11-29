@@ -85,7 +85,7 @@ export interface Report {
    * sections, and the Replica files at or under its path are never treated as deleted.
    */
   unreadable: Unreadable[];
-  /** The Replica's contents for comparison, not counting sync-drive's own folders. */
+  /** The Replica's contents for comparison, not counting Drive Mirror's own folders. */
   replica: Totals;
   /** Whether the Safety stop applies to this report's deleted files (ADR 0008). */
   safetyStop: boolean;

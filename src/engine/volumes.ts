@@ -47,7 +47,7 @@ export interface ItemCounter {
 }
 
 /**
- * Remounts the Primary read-only for an Update, so that macOS itself, and not only sync-drive's
+ * Remounts the Primary read-only for an Update, so that macOS itself, and not only Drive Mirror's
  * code, keeps it from being written to; and remounts it normally afterwards. Tests substitute a fake.
  */
 export interface Remounter {

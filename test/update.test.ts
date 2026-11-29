@@ -18,6 +18,9 @@ import {
   type UpdateProgress,
   type UpdateSetup,
 } from "../src/engine/index.ts";
+import { HOLDING_AREA } from "../src/engine/holding-area.ts";
+import { INCOMING_FOLDER } from "../src/engine/incoming.ts";
+import { LAST_UPDATED_MARKER } from "../src/engine/last-updated.ts";
 import { MacFileCopier } from "../src/macos/file-copier.ts";
 import { MacUncachedHasher } from "../src/macos/uncached-hasher.ts";
 import {
@@ -41,7 +44,7 @@ const APPROVED_WITH_MOVES: Approvals = { update: true, moves: true, deletions: f
 
 /** `snapshot` (of a Replica) without the last-updated marker, which every Update that finishes rewrites. */
 function withoutMarker(snapshot: string[]): string[] {
-  return snapshot.filter((line) => !line.startsWith("file .sync-drive-last-updated "));
+  return snapshot.filter((line) => !line.startsWith(`file ${LAST_UPDATED_MARKER} `));
 }
 
 /**
@@ -124,7 +127,7 @@ describe("Update", () => {
     const primary = await makeTree({ "a.txt": "same" });
     const replica = await makeTree({
       "a.txt": "same",
-      ".sync-drive-incoming/8d7f0a52-interrupted": "half a fi",
+      [`${INCOMING_FOLDER}/8d7f0a52-interrupted`]: "half a fi",
     });
 
     const report = await compare(primary, replica);
@@ -132,7 +135,7 @@ describe("Update", () => {
 
     await compareAndUpdate(primary, replica);
 
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "a.txt"]);
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, "a.txt"]);
   });
 
   it("never leaves a part-copied file under a real name, and carries on with the other files", async () => {
@@ -185,7 +188,7 @@ describe("Update", () => {
     ]);
     assert.equal(await readFile(join(replica, "Photos/beach.jpg"), "utf8"), "old photo");
     assert.equal(await metadataOf(join(replica, "Photos/beach.jpg")), replicaPhotoBefore);
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "Photos", "notes.txt"], "no copy is left behind");
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, "Photos", "notes.txt"], "no copy is left behind");
   });
 
   it("reads each copy back with the copy's hasher, and each Primary file with the Primary's", async () => {
@@ -200,7 +203,7 @@ describe("Update", () => {
     assert.equal(result.copied.length, 2);
     assert.deepEqual(read.primary.sort(), [join(primary, "Photos/beach.jpg"), join(primary, "notes.txt")]);
     assert.equal(read.copy.length, 2);
-    assert.ok(read.copy.every((path) => path.startsWith(join(replica, ".sync-drive-incoming/"))), "only the copies are read with the copy's hasher");
+    assert.ok(read.copy.every((path) => path.startsWith(join(replica, `${INCOMING_FOLDER}/`))), "only the copies are read with the copy's hasher");
   });
 
   it("checks a copy stored compressed from memory, as it cannot be read from the drive, and lists it", async () => {
@@ -239,14 +242,14 @@ describe("Update", () => {
     assert.deepEqual(result.copied, []);
     assert.deepEqual(result.checkedInMemory, []);
     assert.deepEqual(result.failed, [{ path: "beach.jpg", size: 14, reason: "the copy's checksum does not match the Primary's" }]);
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated"], "nothing is left under the real name");
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER], "nothing is left under the real name");
   });
 
   it("writes nothing to the Replica without the main approval", async () => {
     const primary = await makeTree({ "new.txt": "new", "notes.txt": "edited" });
     const replica = await makeTree({
       "notes.txt": { content: "before", mtime: new Date("2025-01-01") },
-      ".sync-drive-incoming/leftover": "x",
+      [`${INCOMING_FOLDER}/leftover`]: "x",
     });
     const replicaBefore = await snapshotTree(replica);
 
@@ -276,7 +279,7 @@ describe("Update", () => {
     assert.deepEqual(result.failed, [
       { path: "draft.txt", size: 13, reason: "it changed on the Primary while it was being copied" },
     ]);
-    assert.deepEqual(await readdir(replica), [".sync-drive-last-updated"], "nothing but the last-updated marker");
+    assert.deepEqual(await readdir(replica), [LAST_UPDATED_MARKER], "nothing but the last-updated marker");
     assert.deepEqual(await snapshotTree(primary), primaryAfterEdit, "only the user's edit touched the Primary");
   });
 
@@ -524,7 +527,7 @@ describe("Update: deletions and the Holding area", () => {
       { path: "gone.txt", size: 4 },
     ]);
     assert.deepEqual(result.notMoved, []);
-    const holding = join(replica, "sync-drive Holding Area");
+    const holding = join(replica, HOLDING_AREA);
     assert.equal(await readFile(join(holding, "Photos/2024/old.jpg"), "utf8"), "an old photo");
     assert.equal(await metadataOf(join(holding, "Photos/2024/old.jpg")), oldPhotoBefore);
     assert.equal(await readFile(join(holding, "gone.txt"), "utf8"), "gone");
@@ -570,7 +573,7 @@ describe("Update: deletions and the Holding area", () => {
       now: new Date(2026, 10, 20, 15, 30),
     });
 
-    const readme = await readFile(join(replica, "sync-drive Holding Area", "READ ME.txt"), "utf8");
+    const readme = await readFile(join(replica, HOLDING_AREA, "READ ME.txt"), "utf8");
     assert.match(readme, /Update on 20 November 2026/);
     assert.deepEqual(await readHoldingArea(replica), { count: 1, totalSize: 4, lastAddedOn: "20 November 2026" });
     assert.match(readme, /permanently deleted at the next Update whose deletions you confirm/);
@@ -582,7 +585,7 @@ describe("Update: deletions and the Holding area", () => {
     const primary = await makeTree({ "a.txt": "same" });
     const replica = await makeTree({ "a.txt": "same", "first.txt": "deleted first" });
     await compareAndUpdate(primary, replica, APPROVED_WITH_DELETIONS);
-    const holding = join(replica, "sync-drive Holding Area");
+    const holding = join(replica, HOLDING_AREA);
     await writeFile(join(replica, "second.txt"), "deleted second");
     const replicaBefore = await snapshotTree(replica);
 
@@ -604,7 +607,7 @@ describe("Update: deletions and the Holding area", () => {
     await compareAndUpdate(primary, replica, APPROVED_WITH_DELETIONS);
     await writeFile(join(primary, "new.txt"), "new");
     await writeFile(join(replica, "second.txt"), "deleted second");
-    const holding = join(replica, "sync-drive Holding Area");
+    const holding = join(replica, HOLDING_AREA);
     const holdingBefore = await snapshotTree(holding);
 
     const result = await compareAndUpdate(primary, replica, APPROVED);
@@ -624,7 +627,7 @@ describe("Update: deletions and the Holding area", () => {
     assert.deepEqual(result.moved, [{ path: "Trip/day1.jpg", size: 7 }]);
     assert.deepEqual(result.copied, [{ path: "Trip", size: 10 }]);
     assert.deepEqual(result.failed, []);
-    assert.equal(await readFile(join(replica, "sync-drive Holding Area", "Trip", "day1.jpg"), "utf8"), "a photo");
+    assert.equal(await readFile(join(replica, HOLDING_AREA, "Trip", "day1.jpg"), "utf8"), "a photo");
     assert.equal(await readFile(join(replica, "Trip"), "utf8"), "now a file");
   });
 
@@ -641,7 +644,7 @@ describe("Update: deletions and the Holding area", () => {
 
     await compareAndUpdate(primary, replica, APPROVED_WITH_DELETIONS);
 
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "Empty on Primary", "Kept", "Mixed", "sync-drive Holding Area"]);
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, HOLDING_AREA, "Empty on Primary", "Kept", "Mixed"]);
     assert.deepEqual(await readdir(join(replica, "Kept")), ["a.txt"]);
     assert.deepEqual(await readdir(join(replica, "Empty on Primary")), []);
     assert.deepEqual(await readdir(join(replica, "Mixed")), [".DS_Store"]);
@@ -680,7 +683,7 @@ describe("Update: deletions and the Holding area", () => {
     for (const file of result.notMoved) assert.match(file.reason, /on the Primary again since the comparison/);
     assert.equal(await readFile(join(replica, "back.txt"), "utf8"), "the Replica's copy");
     assert.equal(await readFile(join(replica, "Folder/back.jpg"), "utf8"), "jpg");
-    const holding = join(replica, "sync-drive Holding Area");
+    const holding = join(replica, HOLDING_AREA);
     assert.deepEqual((await readdir(holding)).sort(), ["READ ME.txt", "gone.txt"]);
     assert.deepEqual(await snapshotTree(primary), primaryBefore);
   });
@@ -766,17 +769,17 @@ describe("Update: deletions and the Holding area", () => {
     assert.deepEqual(result.notMoved, []);
   });
 
-  it("refuses, writing nothing, a report path inside sync-drive's own folders", async () => {
+  it("refuses, writing nothing, a report path inside Drive Mirror's own folders", async () => {
     const primary = await makeTree();
     const replica = await makeTree({ "gone.txt": "gone" });
     const primaryBefore = await snapshotTree(primary);
     const replicaBefore = await snapshotTree(replica);
     const report = await compare(primary, replica);
-    report.deleted.files[0]!.path = "sync-drive Holding Area/gone.txt";
+    report.deleted.files[0]!.path = `${HOLDING_AREA}/gone.txt`;
 
     await assert.rejects(
       update(report, APPROVED_WITH_DELETIONS, { primary, replica, copier: new MacFileCopier() }),
-      /inside sync-drive's own/,
+      /inside Drive Mirror's own/,
     );
     assert.deepEqual(await snapshotTree(replica), replicaBefore);
     assert.deepEqual(await snapshotTree(primary), primaryBefore);
@@ -784,8 +787,8 @@ describe("Update: deletions and the Holding area", () => {
 
   it("says what it had already done when it stops partway", async () => {
     const primary = await makeTree({ "new.txt": "new" });
-    const replica = await makeTree({ "gone.txt": "gone", ".sync-drive-incoming/stuck": "left over" });
-    const stuck = join(replica, ".sync-drive-incoming", "stuck");
+    const replica = await makeTree({ "gone.txt": "gone", [`${INCOMING_FOLDER}/stuck`]: "left over" });
+    const stuck = join(replica, INCOMING_FOLDER, "stuck");
     // Locked, so emptying the Incoming folder fails after the deletions have moved.
     await promisify(execFile)("chflags", ["uchg", stuck]);
     try {
@@ -800,7 +803,7 @@ describe("Update: deletions and the Holding area", () => {
       assert.match(stopped.message, /EPERM/);
       assert.deepEqual(stopped.result.moved, [{ path: "gone.txt", size: 4 }]);
       assert.deepEqual(stopped.result.copied, []);
-      assert.equal(await readFile(join(replica, "sync-drive Holding Area", "gone.txt"), "utf8"), "gone");
+      assert.equal(await readFile(join(replica, HOLDING_AREA, "gone.txt"), "utf8"), "gone");
     } finally {
       await promisify(execFile)("chflags", ["nouchg", stuck]);
     }
@@ -808,21 +811,8 @@ describe("Update: deletions and the Holding area", () => {
 });
 
 describe("Reading the Holding area", () => {
-  it("gives the date in a READ ME written before overwritten copies were kept there too", async () => {
-    const readme = [
-      "sync-drive Holding Area",
-      "",
-      "These files were moved here by the sync-drive Update on 3 June 2026, because they",
-      "were no longer on the Primary drive. They keep their original folder paths.",
-      "",
-    ].join("\n");
-    const replica = await makeTree({ "sync-drive Holding Area/READ ME.txt": readme, "sync-drive Holding Area/Docs/a.txt": "abc" });
-
-    assert.deepEqual(await readHoldingArea(replica), { count: 1, totalSize: 3, lastAddedOn: "3 June 2026" });
-  });
-
   it("gives no date when the READ ME is missing or says none", async () => {
-    const replica = await makeTree({ "sync-drive Holding Area/a.txt": "abc", "sync-drive Holding Area/READ ME.txt": "edited by hand" });
+    const replica = await makeTree({ [`${HOLDING_AREA}/a.txt`]: "abc", [`${HOLDING_AREA}/READ ME.txt`]: "edited by hand" });
 
     assert.deepEqual(await readHoldingArea(replica), { count: 1, totalSize: 3 });
     assert.deepEqual(await readHoldingArea(await makeTree()), { count: 0, totalSize: 0 });
@@ -847,7 +837,7 @@ describe("Update: moves", () => {
     assert.equal(await metadataOf(join(replica, "Photos/2026/Iceland/a.jpg")), aBefore);
     // The emptied old folders are removed, and the Holding area is never made.
     assert.deepEqual(await readdir(join(replica, "Photos")), ["2026"]);
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "Photos"]);
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, "Photos"]);
     const after = await compare(primary, replica);
     assert.equal(after.new.count + after.changed.count + after.deleted.count + after.moves.count, 0);
   });
@@ -910,8 +900,8 @@ describe("Update: moves", () => {
     assert.equal(await readFile(join(replica, "Old/a.jpg"), "utf8"), "aaaa");
   });
 
-  it("refuses, writing nothing, a move whose path would lead outside the Replica or into sync-drive's own folders", async () => {
-    for (const [side, path] of [["from", "../escape.jpg"], ["to", "sync-drive Holding Area/a.jpg"]] as const) {
+  it("refuses, writing nothing, a move whose path would lead outside the Replica or into Drive Mirror's own folders", async () => {
+    for (const [side, path] of [["from", "../escape.jpg"], ["to", `${HOLDING_AREA}/a.jpg`]] as const) {
       const primary = await makeTree({ "New/a.jpg": "aaaa" });
       const replica = await makeTree({ "Old/a.jpg": "aaaa" });
       const replicaBefore = await snapshotTree(replica);
@@ -1031,7 +1021,7 @@ describe("Update: shortcuts, Finder aliases and special files on the Primary", (
     assert.deepEqual(result.copied.map((file) => file.path), ["ok.txt"]);
     assert.deepEqual(result.failed.map((file) => file.path), ["pipe"]);
     assert.match(result.failed[0]!.reason, /special file/);
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "ok.txt"]);
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, "ok.txt"]);
   });
 });
 
@@ -1063,7 +1053,7 @@ describe("Update: shortcut folders on the Replica", () => {
     assert.deepEqual(result.moved.map((file) => file.path), ["Photos"]);
     assert.deepEqual(result.copied.map((file) => file.path), ["Photos/report.pdf"]);
     assert.ok((await lstat(join(replica, "Photos"))).isDirectory());
-    assert.ok((await lstat(join(replica, "sync-drive Holding Area/Photos"))).isSymbolicLink());
+    assert.ok((await lstat(join(replica, `${HOLDING_AREA}/Photos`))).isSymbolicLink());
     assert.deepEqual(await snapshotTree(join(replica, "Archive")), archiveBefore);
     const after = await compare(primary, replica);
     assert.equal(after.new.count + after.changed.count + after.deleted.count, 0);
@@ -1101,7 +1091,7 @@ describe("Update: shortcut folders on the Replica", () => {
     assert.deepEqual(result.notMoved.map((file) => file.path), ["Old/gone.txt"]);
     assert.match(result.notMoved[0]!.reason, /"Old" is a shortcut/);
     assert.deepEqual(await snapshotTree(join(replica, "Archive")), archiveBefore);
-    assert.deepEqual(await readdir(join(replica, "sync-drive Holding Area")), ["READ ME.txt", "lost.txt"]);
+    assert.deepEqual(await readdir(join(replica, HOLDING_AREA)), ["READ ME.txt", "lost.txt"]);
     assert.deepEqual(await snapshotTree(primary), primaryBefore);
   });
 
@@ -1239,7 +1229,7 @@ describe("Overwriting content mismatches", () => {
     assert.deepEqual(result.failed, []);
     assert.equal(await readFile(join(replica, "a.txt"), "utf8"), "AAAA");
     assert.equal(await metadataOf(join(replica, "a.txt")), await metadataOf(join(primary, "a.txt")));
-    assert.equal(await readFile(join(replica, "sync-drive Holding Area", "a.txt"), "utf8"), "zzzz", "the Replica's copy is kept, not destroyed");
+    assert.equal(await readFile(join(replica, HOLDING_AREA, "a.txt"), "utf8"), "zzzz", "the Replica's copy is kept, not destroyed");
     assert.equal(await readFile(join(replica, "b.txt"), "utf8"), "yyyy");
     const after = await compare(primary, replica, { deep: true });
     assert.deepEqual(after.anomalies.contentMismatch.files, [{ path: "b.txt", size: 4 }]);
@@ -1271,7 +1261,7 @@ describe("Overwriting content mismatches", () => {
 
   it("moves the Replica's copy into the Holding area at its own path, adding to what it holds without emptying it", async () => {
     const primary = await makeTree({ "Docs/a.txt": "AAAA" });
-    const replica = await makeTree({ "Docs/a.txt": "zzzz", "sync-drive Holding Area/earlier.txt": "held", "sync-drive Holding Area/READ ME.txt": "old" });
+    const replica = await makeTree({ "Docs/a.txt": "zzzz", [`${HOLDING_AREA}/earlier.txt`]: "held", [`${HOLDING_AREA}/READ ME.txt`]: "old" });
     const report = await compare(primary, replica, { deep: true });
 
     const result = await update(report, { ...APPROVED, overwrite: ["Docs/a.txt"] }, {
@@ -1283,7 +1273,7 @@ describe("Overwriting content mismatches", () => {
 
     assert.deepEqual(result.copied, [{ path: "Docs/a.txt", size: 4 }]);
     assert.equal(await readFile(join(replica, "Docs/a.txt"), "utf8"), "AAAA");
-    const holding = join(replica, "sync-drive Holding Area");
+    const holding = join(replica, HOLDING_AREA);
     assert.equal(await readFile(join(holding, "Docs/a.txt"), "utf8"), "zzzz");
     assert.equal(await readFile(join(holding, "earlier.txt"), "utf8"), "held");
     const readme = await readFile(join(holding, "READ ME.txt"), "utf8");
@@ -1293,15 +1283,15 @@ describe("Overwriting content mismatches", () => {
 
   it("leaves a chosen content mismatch alone if the Holding area already holds a file at its path", async () => {
     const { primary, replica } = await mismatchedDrives();
-    await mkdir(join(replica, "sync-drive Holding Area"));
-    await writeFile(join(replica, "sync-drive Holding Area", "a.txt"), "from an earlier Update");
+    await mkdir(join(replica, HOLDING_AREA));
+    await writeFile(join(replica, HOLDING_AREA, "a.txt"), "from an earlier Update");
     const report = await compare(primary, replica, { deep: true });
 
     const result = await update(report, { ...APPROVED, overwrite: ["a.txt"] }, { primary, replica, copier: new MacFileCopier() });
 
     assert.deepEqual(result.failed, [{ path: "a.txt", size: 4, reason: "the Holding area already holds a file at that path" }]);
     assert.equal(await readFile(join(replica, "a.txt"), "utf8"), "zzzz");
-    assert.equal(await readFile(join(replica, "sync-drive Holding Area", "a.txt"), "utf8"), "from an earlier Update");
+    assert.equal(await readFile(join(replica, HOLDING_AREA, "a.txt"), "utf8"), "from an earlier Update");
   });
 
   it("leaves a chosen content mismatch alone if its Replica copy changed since the comparison", async () => {
@@ -1344,7 +1334,7 @@ describe("Overwriting content mismatches", () => {
 
     assert.deepEqual(result.failed, [{ path: "a.txt", size: 4, reason: "it changed on the Primary or the Replica since the comparison" }]);
     assert.equal(await readFile(join(replica, "a.txt"), "utf8"), "edited meanwhile");
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "a.txt", "b.txt", "new.txt", "same.txt"]);
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, "a.txt", "b.txt", "new.txt", "same.txt"]);
   });
 });
 
@@ -1399,7 +1389,11 @@ describe("Update: limited to one folder", () => {
     });
     const primaryBefore = await snapshotTree(primary);
     /** The Replica outside the folder (and outside the Holding area), from a snapshot line: its kind, then its path. */
-    const outside = (lines: string[]) => lines.filter((line) => !/^\S+\s+(Photos\/2019|sync-drive Holding Area)(\/| )/.test(line));
+    const outside = (lines: string[]) =>
+      lines.filter((line) => {
+        const path = line.replace(/^\S+\s+/, "");
+        return !["Photos/2019", HOLDING_AREA].some((top) => path.startsWith(`${top}/`) || path.startsWith(`${top} `));
+      });
     const outsideBefore = outside(await snapshotTree(replica));
 
     const report = await compare(primary, replica, { only: "Photos/2019" });
@@ -1447,7 +1441,7 @@ describe("Update: limited to one folder", () => {
   ] as const) {
     it(`leaves every deletion in place, and the Holding area as it was, when the folder ${what} since the comparison`, async () => {
       const primary = await makeTree({ "Photos/2019/kept.jpg": "k" });
-      const replica = await makeTree({ "Photos/2019/kept.jpg": "k", "Photos/2019/Day 1/gone.jpg": "g", "sync-drive Holding Area/earlier.jpg": "e" });
+      const replica = await makeTree({ "Photos/2019/kept.jpg": "k", "Photos/2019/Day 1/gone.jpg": "g", [`${HOLDING_AREA}/earlier.jpg`]: "e" });
       const report = await compare(primary, replica, { only: "Photos/2019" });
       await change(primary);
       const replicaBefore = await snapshotTree(replica);
@@ -1554,13 +1548,13 @@ describe("Update: the last-updated marker", () => {
   it("finishes the Update when only its record cannot be written, saying why it was not recorded", async () => {
     const primary = await makeTree({ "notes.txt": "hello" });
     // A folder where the marker goes, which renaming the marker into place cannot replace.
-    const replica = await makeTree({ ".sync-drive-last-updated/in the way.txt": "x" });
+    const replica = await makeTree({ [`${LAST_UPDATED_MARKER}/in the way.txt`]: "x" });
 
     const result = await update(await compare(primary, replica), APPROVED, { primary, replica, copier: new MacFileCopier(), now: NOW });
 
     assert.deepEqual(result.copied, [{ path: "notes.txt", size: 5 }]);
-    assert.match(result.notRecorded ?? "", /^sync-drive could not write it there \(.+\)$/);
-    assert.deepEqual((await readdir(replica)).sort(), [".sync-drive-last-updated", "notes.txt"], "the Incoming folder is still removed");
+    assert.match(result.notRecorded ?? "", /^Drive Mirror could not write it there \(.+\)$/);
+    assert.deepEqual((await readdir(replica)).sort(), [LAST_UPDATED_MARKER, "notes.txt"], "the Incoming folder is still removed");
   });
 
   it("records nothing when the Update stops before it finishes", async () => {
@@ -1574,7 +1568,7 @@ describe("Update: the last-updated marker", () => {
   });
 
   it("rejects a damaged marker, saying so", async () => {
-    const replica = await makeTree({ ".sync-drive-last-updated": "not what sync-drive wrote" });
+    const replica = await makeTree({ [LAST_UPDATED_MARKER]: "not what Drive Mirror wrote" });
 
     await assert.rejects(readLastUpdated(replica), /record of when the Replica was last updated is damaged/);
   });
@@ -1585,16 +1579,16 @@ describe("Update: the last-updated marker", () => {
 
     await update(await compare(primary, replica), APPROVED, { primary, replica, copier: new MacFileCopier(), now: NOW });
 
-    const marker = JSON.parse(await readFile(join(replica, ".sync-drive-last-updated"), "utf8"));
+    const marker = JSON.parse(await readFile(join(replica, LAST_UPDATED_MARKER), "utf8"));
     assert.equal(marker.version, 1);
     assert.equal(Object.keys(marker)[0], "version");
   });
 
-  it("rejects a marker from a newer sync-drive, saying so rather than calling it damaged", async () => {
-    const replica = await makeTree({ ".sync-drive-last-updated": '{"version":2,"wholeDrive":{"updated":"2026-01-01T12:00:00.000Z"},"folders":[]}' });
+  it("rejects a marker from a newer Drive Mirror, saying so rather than calling it damaged", async () => {
+    const replica = await makeTree({ [LAST_UPDATED_MARKER]: '{"version":2,"wholeDrive":{"updated":"2026-01-01T12:00:00.000Z"},"folders":[]}' });
 
     await assert.rejects(readLastUpdated(replica), (error: Error) => {
-      assert.match(error.message, /written by a newer version of sync-drive/);
+      assert.match(error.message, /written by a newer version of Drive Mirror/);
       assert.doesNotMatch(error.message, /damaged/);
       return true;
     });
@@ -1603,7 +1597,7 @@ describe("Update: the last-updated marker", () => {
   it("rejects a marker without a format version, or with one that is not a positive whole number, as damaged", async () => {
     for (const version of [undefined, 0, -1, 1.5, "1", null]) {
       const marker = { ...(version === undefined ? {} : { version }), wholeDrive: { updated: "2026-01-01T12:00:00.000Z" }, folders: [] };
-      const replica = await makeTree({ ".sync-drive-last-updated": JSON.stringify(marker) });
+      const replica = await makeTree({ [LAST_UPDATED_MARKER]: JSON.stringify(marker) });
 
       await assert.rejects(readLastUpdated(replica), /record of when the Replica was last updated is damaged/, `version ${String(version)}`);
     }
@@ -1611,7 +1605,7 @@ describe("Update: the last-updated marker", () => {
 
   it("replaces a damaged marker at the next Update", async () => {
     const primary = await makeTree({ "notes.txt": "hello" });
-    const replica = await makeTree({ ".sync-drive-last-updated": "not what sync-drive wrote" });
+    const replica = await makeTree({ [LAST_UPDATED_MARKER]: "not what Drive Mirror wrote" });
 
     await update(await compare(primary, replica), APPROVED, { primary, replica, copier: new MacFileCopier(), now: NOW });
 
@@ -1741,9 +1735,9 @@ describe("Update: several files copied at a time", () => {
     assert.deepEqual(overwritten.failed, []);
     for (const [i, name] of names.entries()) {
       assert.equal(await readFile(join(replica, name), "utf8"), `primary ${i}`);
-      assert.equal(await readFile(join(replica, "sync-drive Holding Area", name), "utf8"), `replica ${i}`);
+      assert.equal(await readFile(join(replica, HOLDING_AREA, name), "utf8"), `replica ${i}`);
     }
-    assert.deepEqual((await readdir(join(replica, "sync-drive Holding Area"))).sort(), ["Folder", "READ ME.txt"]);
+    assert.deepEqual((await readdir(join(replica, HOLDING_AREA))).sort(), ["Folder", "READ ME.txt"]);
     assert.deepEqual(await snapshotTree(primary), primaryBefore, "the Primary must never be written to");
   });
 
@@ -1761,7 +1755,7 @@ describe("Update: several files copied at a time", () => {
         ...(driveKind === undefined ? {} : { driveKind }),
       });
       assert.deepEqual(await snapshotTree(primary), primaryBefore, "the Primary must never be written to");
-      return { result, held: await readFile(join(replica, "sync-drive Holding Area", "a.txt"), "utf8") };
+      return { result, held: await readFile(join(replica, HOLDING_AREA, "a.txt"), "utf8") };
     };
 
     const [atOnce, oneAtATime] = [await runOnce(true), await runOnce(false)];
@@ -1775,7 +1769,7 @@ describe("Update: several files copied at a time", () => {
     const primary = await makeTree(Object.fromEntries(names.map((name) => [name, `new ${name}`])));
     const replica = await makeTree(Object.fromEntries(names.map((name) => [name, `old ${name}`])));
     // A folder where the READ ME goes, so it cannot be written.
-    await mkdir(join(replica, "sync-drive Holding Area", "READ ME.txt"), { recursive: true });
+    await mkdir(join(replica, HOLDING_AREA, "READ ME.txt"), { recursive: true });
     const report = await compare(primary, replica, { deep: true });
     const primaryBefore = await snapshotTree(primary);
 
@@ -1789,7 +1783,7 @@ describe("Update: several files copied at a time", () => {
     assert.deepEqual(result.copied, []);
     assert.deepEqual(result.failed.map((file) => file.path), names);
     for (const name of names) assert.equal(await readFile(join(replica, name), "utf8"), `old ${name}`, `${name} is still on the Replica`);
-    assert.deepEqual(await readdir(join(replica, "sync-drive Holding Area")), ["READ ME.txt"]);
+    assert.deepEqual(await readdir(join(replica, HOLDING_AREA)), ["READ ME.txt"]);
     assert.deepEqual(await snapshotTree(primary), primaryBefore, "the Primary must never be written to");
   });
 

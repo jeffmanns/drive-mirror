@@ -3,4 +3,4 @@
  * temporary name before renaming it into place. It is on the same drive, so the rename is atomic.
  * Anything left in it was interrupted. It never appears in a comparison.
  */
-export const INCOMING_FOLDER = ".sync-drive-incoming";
+export const INCOMING_FOLDER = ".drive-mirror-incoming";

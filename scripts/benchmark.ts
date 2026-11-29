@@ -5,10 +5,10 @@
  *   node scripts/benchmark.ts [--only <folder>] [--quick]
  *
  * Finds the Primary and the Replica by the Pairing, as the app does (ADR 0003): the app's own Pairing,
- * or the one in `SYNC_DRIVE_PAIRING_FILE`. For the rehearsal drives (#16), once paired in
+ * or the one in `DRIVE_MIRROR_PAIRING_FILE`. For the rehearsal drives (#16), once paired in
  * `npm run rehearsal:app`:
  *
- *   SYNC_DRIVE_PAIRING_FILE=~/Library/Application\ Support/sync-drive-rehearsal/pairing.json node scripts/benchmark.ts
+ *   DRIVE_MIRROR_PAIRING_FILE=~/Library/Application\ Support/drive-mirror-rehearsal/pairing.json node scripts/benchmark.ts
  *
  * Leaves out the Exclusions saved beside the Pairing, as the app does. `--only <folder>` gives both
  * runs a Folder limit: that folder (relative to the top of the drives, using `/`), as on Start (ADR 0017), for a short
@@ -160,9 +160,9 @@ function seconds(nanoseconds: bigint): number {
   return Number(nanoseconds) / 1e9;
 }
 
-/** Where the app keeps its Pairing, as in src/app/main.ts. */
+/** Where the app keeps its Pairing: its folder in Application Support, as `app.getPath("userData")` gives it in src/app/main.ts. */
 const PAIRING_FILE =
-  process.env.SYNC_DRIVE_PAIRING_FILE ?? join(homedir(), "Library", "Application Support", "sync-drive", "pairing.json");
+  process.env.DRIVE_MIRROR_PAIRING_FILE ?? join(homedir(), "Library", "Application Support", "Drive Mirror", "pairing.json");
 
 const PHASE_NAMES: Record<CompareProgress["phase"], string> = {
   scanning: "Reading both drives",

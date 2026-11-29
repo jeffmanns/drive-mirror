@@ -4,11 +4,11 @@ import { isAbsolute, join } from "node:path";
 import { isAlwaysSkipped } from "./always-skipped.ts";
 import type { ExclusionMatcher } from "./exclusions.ts";
 import { matchKey, readFailure } from "./scan.ts";
-import { isSyncDriveItem } from "./sync-drive-items.ts";
+import { isDriveMirrorItem } from "./drive-mirror-items.ts";
 
 /**
  * Rejects, saying why, a folder to limit a run to that is not plainly a folder inside the drive
- * (relative, using `/`, with no empty, `.` or `..` name), is inside sync-drive's own items or the
+ * (relative, using `/`, with no empty, `.` or `..` name), is inside Drive Mirror's own items or the
  * macOS system files, or is left out by the Exclusions, as nothing in it would ever be compared.
  */
 export function checkOnlyFolder(only: string, isExcluded: ExclusionMatcher): void {
@@ -16,8 +16,8 @@ export function checkOnlyFolder(only: string, isExcluded: ExclusionMatcher): voi
   if (isAbsolute(only) || names.some((name) => name === "" || name === "." || name === "..")) {
     throw new Error(`"${only}" is not a folder inside the drive, so the comparison cannot be limited to it.`);
   }
-  if (isSyncDriveItem(names[0]!)) {
-    throw new Error(`"${only}" is inside sync-drive's own "${names[0]}", which is never compared.`);
+  if (isDriveMirrorItem(names[0]!)) {
+    throw new Error(`"${only}" is inside Drive Mirror's own "${names[0]}", which is never compared.`);
   }
   if (names.some((_, i) => isAlwaysSkipped(names.slice(0, i + 1).join("/")))) {
     throw new Error(`"${only}" is among the macOS system files, which are never compared.`);
@@ -55,7 +55,7 @@ export async function findOnlyFolder(role: "Primary" | "Replica", root: string, 
     }
     found = inside(found, entry.name);
     if (entry.isSymbolicLink()) {
-      throw new Error(`"${found}" on the ${role} is a shortcut, which sync-drive never follows, so the comparison cannot be limited to "${only}".`);
+      throw new Error(`"${found}" on the ${role} is a shortcut, which Drive Mirror never follows, so the comparison cannot be limited to "${only}".`);
     }
     if (!entry.isDirectory()) throw new Error(`"${found}" on the ${role} is not a folder, so the comparison cannot be limited to "${only}".`);
   }

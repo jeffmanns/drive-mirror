@@ -1,4 +1,4 @@
-# sync-drive
+# Drive Mirror
 
 A personal Mac tool that compares an everyday external drive against its backup drive, and brings the backup up to date on approval.
 
@@ -7,7 +7,7 @@ A personal Mac tool that compares an everyday external drive against its backup 
 ### Drives
 
 **Primary**:
-The everyday-use external drive; the source of truth. sync-drive only ever reads it, never writes to it.
+The everyday-use external drive; the source of truth. Drive Mirror only ever reads it, never writes to it.
 _Avoid_: source, main drive, everyday drive
 
 **Replica**:
@@ -15,15 +15,15 @@ The backup drive meant to be an exact copy of the Primary as of its last update;
 _Avoid_: backup, target, destination, mirror
 
 **Holding area**:
-The visible `sync-drive Holding Area` folder at the top level of the Replica, where an Update moves files no longer on the Primary (after their own Approval), and the Replica's copies of content mismatches it overwrites, rather than destroying them. They keep their folder paths and stay until the next Update whose deletions are approved, which deletes them for good (ADR 0006). Its `READ ME.txt` says when it was last added to and how to restore a file (copy it back to the Primary). It is not part of the Replica's contents for comparison. Not the Incoming folder.
+The visible `Drive Mirror Holding Area` folder at the top level of the Replica, where an Update moves files no longer on the Primary (after their own Approval), and the Replica's copies of content mismatches it overwrites, rather than destroying them. They keep their folder paths and stay until the next Update whose deletions are approved, which deletes them for good (ADR 0006). Its `READ ME.txt` says when it was last added to and how to restore a file (copy it back to the Primary). It is not part of the Replica's contents for comparison. Not the Incoming folder.
 _Avoid_: trash, recycle bin, archive
 
 **Incoming folder**:
-The hidden `.sync-drive-incoming` folder at the top level of the Replica, where an Update writes each copy under a temporary name before renaming it into place. Anything left in it is an interrupted copy, never a file the user wants; the next Update empties it. It is not part of the Replica's contents for comparison. Not the Holding area: it never holds files deleted from the Primary.
+The hidden `.drive-mirror-incoming` folder at the top level of the Replica, where an Update writes each copy under a temporary name before renaming it into place. Anything left in it is an interrupted copy, never a file the user wants; the next Update empties it. It is not part of the Replica's contents for comparison. Not the Holding area: it never holds files deleted from the Primary.
 _Avoid_: temp folder, staging area
 
 **Last-updated marker**:
-The hidden `.sync-drive-last-updated` file at the top level of the Replica that records when the last Update of the whole drive finished, and each folder updated on its own since, each marked partial when that Update left undone something the owner wanted done (ADR 0019). Start shows it before comparing. It is not part of the Replica's contents for comparison.
+The hidden `.drive-mirror-last-updated` file at the top level of the Replica that records when the last Update of the whole drive finished, and each folder updated on its own since, each marked partial when that Update left undone something the owner wanted done (ADR 0019). Start shows it before comparing. It is not part of the Replica's contents for comparison.
 _Avoid_: timestamp, sync marker
 
 **Update log**:
@@ -81,7 +81,7 @@ The one folder on the Primary that a comparison and its Update can be limited to
 _Avoid_: scope, partial sync, subset
 
 **Shortcut**:
-A symbolic link. sync-drive never follows one: it compares a shortcut by its target, size and date, and an Update copies it as a shortcut with the same target (ADR 0015). Not a Finder alias, which is an ordinary file to sync-drive and is copied byte for byte, never resolved.
+A symbolic link. Drive Mirror never follows one: it compares a shortcut by its target, size and date, and an Update copies it as a shortcut with the same target (ADR 0015). Not a Finder alias, which is an ordinary file to Drive Mirror and is copied byte for byte, never resolved.
 _Avoid_: symlink, link (in what the owner reads)
 
 **Unreadable**:
