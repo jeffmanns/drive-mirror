@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { compare, safetyStopApplies } from "../src/engine/index.ts";
+import { HOLDING_AREA } from "../src/engine/holding-area.ts";
+import { INCOMING_FOLDER } from "../src/engine/incoming.ts";
 import { makeTree, removeTrees, type TreeSpec } from "./helpers/trees.ts";
 
 after(removeTrees);
@@ -41,8 +43,8 @@ describe("Safety stop", () => {
     const replica = await makeTree({
       ...files("kept/", 900),
       ...files("gone/", 101),
-      ...files("sync-drive Holding Area/old/", 50),
-      ...files(".sync-drive-incoming/", 50),
+      ...files(`${HOLDING_AREA}/old/`, 50),
+      ...files(`${INCOMING_FOLDER}/`, 50),
     });
 
     const report = await compare(primary, replica);

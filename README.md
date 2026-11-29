@@ -1,6 +1,6 @@
-# sync-drive
+# Drive Mirror
 
-[![CI](https://github.com/jeffmanns/sync-drive/actions/workflows/ci.yml/badge.svg)](https://github.com/jeffmanns/sync-drive/actions/workflows/ci.yml)
+[![CI](https://github.com/jeffmanns/drive-mirror/actions/workflows/ci.yml/badge.svg)](https://github.com/jeffmanns/drive-mirror/actions/workflows/ci.yml)
 
 > Keep the **Replica** an exact, verified copy of the **Primary**. Nothing changes until you approve it.
 
@@ -80,7 +80,7 @@ If the Safety stop applies, or the Replica lacks the free space for the copies, 
 
 The full walkthrough is in [docs/how-it-works.md](docs/how-it-works.md).
 
-Settings and logs live in `~/Library/Application Support/sync-drive/`.
+Settings and logs live in `~/Library/Application Support/Drive Mirror/`.
 
 ## Project structure
 

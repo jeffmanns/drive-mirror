@@ -2,7 +2,7 @@
  * copy-with-metadata <source> <destination>
  *
  * Copies one regular file or shortcut (symbolic link) with all of its macOS metadata, for
- * sync-drive's Update. See docs/adr/0005-copying-with-all-metadata.md for why this exists.
+ * Drive Mirror's Update. See docs/adr/0005-copying-with-all-metadata.md for why this exists.
  * A shortcut is copied as a shortcut with the same target, never followed (#10).
  *
  *   1. copyfile(3) with COPYFILE_ALL copies the data, extended attributes (including Finder

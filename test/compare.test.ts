@@ -3,6 +3,9 @@ import { chmod, lstat, lutimes, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { checkExclusion, compare, Sha256Hasher, SOLID_STATE_READS, type CompareProgress, type Hasher, type ItemCounter } from "../src/engine/index.ts";
+import { HOLDING_AREA } from "../src/engine/holding-area.ts";
+import { INCOMING_FOLDER } from "../src/engine/incoming.ts";
+import { LAST_UPDATED_MARKER } from "../src/engine/last-updated.ts";
 import { FakeDriveKind } from "./helpers/fake-drive-kind.ts";
 import { DEFAULT_MTIME, makeCaseSensitiveTree, makeTree, removeTrees, snapshotTree } from "./helpers/trees.ts";
 
@@ -233,12 +236,14 @@ describe("Quick compare", () => {
     assert.deepEqual(report.changed.files, [{ path: "apart.jpg", size: 1 }]);
   });
 
-  it("refuses to compare when the Primary has an item named like sync-drive's own", async () => {
+  it("refuses to compare when the Primary has an item named like Drive Mirror's own", async () => {
     for (const [name, item] of [
-      ["sync-drive Holding Area", "sync-drive Holding Area/mine.txt"],
-      ["SYNC-DRIVE holding area", "SYNC-DRIVE holding area/mine.txt"],
-      [".sync-drive-incoming", ".sync-drive-incoming/mine.txt"],
-      [".sync-drive-last-updated", ".sync-drive-last-updated"],
+      [HOLDING_AREA, `${HOLDING_AREA}/mine.txt`],
+      [HOLDING_AREA.toUpperCase(), `${HOLDING_AREA.toUpperCase()}/mine.txt`],
+      [INCOMING_FOLDER, `${INCOMING_FOLDER}/mine.txt`],
+      [INCOMING_FOLDER.toUpperCase(), `${INCOMING_FOLDER.toUpperCase()}/mine.txt`],
+      [LAST_UPDATED_MARKER, LAST_UPDATED_MARKER],
+      [LAST_UPDATED_MARKER.toUpperCase(), LAST_UPDATED_MARKER.toUpperCase()],
     ] as const) {
       const primary = await makeTree({ [item]: "the user's own file" });
       const replica = await makeTree();
@@ -252,7 +257,7 @@ describe("Quick compare", () => {
 
   it("leaves the Replica's last-updated marker out of the comparison", async () => {
     const primary = await makeTree({ "notes.txt": "hello" });
-    const replica = await makeTree({ "notes.txt": "hello", ".sync-drive-last-updated": '{"version":1,"wholeDrive":{"updated":"2026-01-01T12:00:00.000Z"},"folders":[]}' });
+    const replica = await makeTree({ "notes.txt": "hello", [LAST_UPDATED_MARKER]: '{"version":1,"wholeDrive":{"updated":"2026-01-01T12:00:00.000Z"},"folders":[]}' });
 
     const report = await compare(primary, replica);
 
@@ -261,7 +266,7 @@ describe("Quick compare", () => {
   });
 
   it("suggests renaming the folder when the whole Holding area was copied back to the Primary", async () => {
-    const primary = await makeTree({ "sync-drive Holding Area/Taxes/2019.pdf": "a tax return" });
+    const primary = await makeTree({ [`${HOLDING_AREA}/Taxes/2019.pdf`]: "a tax return" });
     const replica = await makeTree();
 
     await assert.rejects(
@@ -765,14 +770,14 @@ describe("Exclusions", () => {
     assert.deepEqual(await snapshotTree(primary), before, "the Primary must never be written to");
   });
 
-  it("refuses a folder that is not plainly a folder inside the drive, is sync-drive's own, or is left out by the Exclusions", async () => {
+  it("refuses a folder that is not plainly a folder inside the drive, is Drive Mirror's own, or is left out by the Exclusions", async () => {
     const primary = await makeTree({ "Photos/2019/a.jpg": "a", "Cache/x": "x" });
     const replica = await makeTree();
 
     for (const only of ["", "/Photos", "Photos/../Photos", "Photos//2019", "Photos/./2019", "Photos/2019/"]) {
       await assert.rejects(compare(primary, replica, { only }), /is not a folder inside the drive/, only);
     }
-    await assert.rejects(compare(primary, replica, { only: "sync-drive Holding Area/Photos" }), /sync-drive's own/);
+    await assert.rejects(compare(primary, replica, { only: `${HOLDING_AREA}/Photos` }), /Drive Mirror's own/);
     await assert.rejects(compare(primary, replica, { only: "Cache", exclusions: ["cache"] }), /left out by the Exclusions/);
   });
 
@@ -798,11 +803,11 @@ describe("Exclusions", () => {
     assert.deepEqual(await snapshotTree(replica), replicaBefore);
   });
 
-  it("still refuses to compare when the Primary has an item named like sync-drive's own, even if excluded", async () => {
-    const primary = await makeTree({ "sync-drive Holding Area/a.jpg": "x" });
+  it("still refuses to compare when the Primary has an item named like Drive Mirror's own, even if excluded", async () => {
+    const primary = await makeTree({ [`${HOLDING_AREA}/a.jpg`]: "x" });
     const replica = await makeTree();
 
-    await assert.rejects(compare(primary, replica, { exclusions: ["sync-drive Holding Area"] }), /sync-drive keeps that name/);
+    await assert.rejects(compare(primary, replica, { exclusions: [HOLDING_AREA] }), /Drive Mirror keeps that name/);
   });
 
   it("rejects an Exclusion that is not as checked, rather than guess what it leaves out", async () => {

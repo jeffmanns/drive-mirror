@@ -1,11 +1,11 @@
 /**
- * Gives the screens `window.syncDrive`, and nothing else from Electron or Node. Bundled to
+ * Gives the screens `window.driveMirror`, and nothing else from Electron or Node. Bundled to
  * CommonJS by esbuild, as Electron's sandboxed preload scripts must be.
  */
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { CHANNELS, type Action, type FlowState, type SyncDriveBridge } from "./view.ts";
+import { CHANNELS, type Action, type FlowState, type DriveMirrorBridge } from "./view.ts";
 
-const bridge: SyncDriveBridge = {
+const bridge: DriveMirrorBridge = {
   state: () => ipcRenderer.invoke(CHANNELS.state) as Promise<FlowState>,
   send: async (action: Action) => {
     await ipcRenderer.invoke(CHANNELS.action, action);
@@ -17,4 +17,4 @@ const bridge: SyncDriveBridge = {
   },
 };
 
-contextBridge.exposeInMainWorld("syncDrive", bridge);
+contextBridge.exposeInMainWorld("driveMirror", bridge);

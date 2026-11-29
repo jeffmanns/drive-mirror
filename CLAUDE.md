@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for jeffmanns/sync-drive (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for jeffmanns/drive-mirror (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

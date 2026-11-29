@@ -2,13 +2,13 @@
 
 Before the first run on the real drives, rehearse the whole workflow on two fake ones. They are disk images that macOS mounts in `/Volumes` like external drives, each with its own Volume ID. The fake **Primary** starts as a copy of a folder you choose. The fake **Replica** starts empty.
 
-The rehearsal keeps everything apart from the real thing. The disk images, and the Pairing, Exclusions and Update logs of the app you open for the rehearsal, all live in one rehearsal folder, `~/Library/Application Support/sync-drive-rehearsal/`. The real Pairing and Update logs in `~/Library/Application Support/sync-drive/` are never read or changed. Removing the rehearsal deletes that folder and nothing else.
+The rehearsal keeps everything apart from the real thing. The disk images, and the Pairing, Exclusions and Update logs of the app you open for the rehearsal, all live in one rehearsal folder, `~/Library/Application Support/drive-mirror-rehearsal/`. The real Pairing and Update logs in `~/Library/Application Support/Drive Mirror/` are never read or changed. Removing the rehearsal deletes that folder and nothing else.
 
-Allow about half an hour. Commands are typed in Terminal, in the sync-drive folder.
+Allow about half an hour. Commands are typed in Terminal, in the folder of this repository.
 
 ## 1. Make the fake drives
 
-1. Quit sync-drive if it is open.
+1. Quit Drive Mirror if it is open.
 2. Eject every other external drive and disk image, such as an app's installer: Pairing needs exactly two drives connected (ADR 0020). The Finder's sidebar, under Locations, shows what is connected.
 3. Choose a folder to copy onto the fake Primary. Pick one with a few subfolders and some hundreds of files, a few hundred MB in all: photos, say. It is only read, never changed. Its copy takes that much space on the Mac, and as much again once the first Update copies it to the fake Replica.
 4. Make the drives, giving that folder:
@@ -31,7 +31,7 @@ Allow about half an hour. Commands are typed in Terminal, in the sync-drive fold
 2. **Pair the drives** lists the two drives, each with its size and Volume ID. Compare the Volume IDs with what `rehearsal:create` printed. If it says more drives are connected, eject the ones it names, then click **Look again**.
 3. Pick `"Rehearsal Primary"` as the Primary. **The Pairing to save** names the Primary and the Replica with their Volume IDs. Click **Save Pairing**.
 
-**Start** shows both drives and says *sync-drive has not updated the whole Replica yet.* It shows no *This drive is an SSD* checkbox: the rehearsal drives are disk images on the Mac's own SSD, so macOS can tell their kind (ADR 0022). The checkbox appears only beside a real drive macOS cannot tell the kind of, such as an SSD in a USB enclosure (ADR 0025).
+**Start** shows both drives and says *Drive Mirror has not updated the whole Replica yet.* It shows no *This drive is an SSD* checkbox: the rehearsal drives are disk images on the Mac's own SSD, so macOS can tell their kind (ADR 0022). The checkbox appears only beside a real drive macOS cannot tell the kind of, such as an SSD in a USB enclosure (ADR 0025).
 
 ## 3. The first Update: copy everything
 
@@ -47,9 +47,9 @@ Allow about half an hour. Commands are typed in Terminal, in the sync-drive fold
 5. Click **Apply**. The Updating screen says the Primary is being remounted read-only, and it may briefly disappear from the Finder. The Terminal shows `Volume Read-Only: Yes` while the files are copied, then `No` again once it is done. (With a small folder the Update can be over in a few seconds. Watch the Terminal, not the screen.) Press Control-C in that Terminal window to stop it.
 6. **Update done** lists what was copied, says the Holding area on the Replica is empty, and names the Update log. It is in the rehearsal folder, not among the real logs. Click **Done**.
 
-Start now says *Replica last updated today, on …*, a moment after it appears. It reads that from a hidden `.sync-drive-last-updated` file the Update left at the top level of `Rehearsal Replica`; each Replica has its own. Had the Update left undone something you approved, such as a file it could not copy, Start would say *Replica last partly updated …* and how many items were left undone, and the Update log would list them with the reasons.
+Start now says *Replica last updated today, on …*, a moment after it appears. It reads that from a hidden `.drive-mirror-last-updated` file the Update left at the top level of `Rehearsal Replica`; each Replica has its own. Had the Update left undone something you approved, such as a file it could not copy, Start would say *Replica last partly updated …* and how many items were left undone, and the Update log would list them with the reasons.
 
-The Primary is writable again. macOS writes its own `.fseventsd` log to it whenever it is mounted normally, as on any connect. sync-drive does not write it, and every comparison skips it.
+The Primary is writable again. macOS writes its own `.fseventsd` log to it whenever it is mounted normally, as on any connect. Drive Mirror does not write it, and every comparison skips it.
 
 ## 4. An app using the Primary blocks the Update
 
@@ -63,7 +63,7 @@ The Primary is writable again. macOS writes its own `.fseventsd` log to it whene
 
 On `Rehearsal Primary`, in the Finder:
 
-- Delete two or three files, and empty the Trash. (Files in the Trash are still on the drive, in its hidden `.Trashes` folder, which sync-drive skips.)
+- Delete two or three files, and empty the Trash. (Files in the Trash are still on the drive, in its hidden `.Trashes` folder, which Drive Mirror skips.)
 - Move one folder into another folder.
 - Change one file, as in section 4.
 
@@ -77,11 +77,11 @@ Then in the app:
 6. **Next** to the **Summary**. It says what Apply will copy, rename and move into the Holding area, and *Write nothing to the Primary.* Start the Terminal check from section 3 again if you want to see the Primary go read-only for this Update too, then click **Apply**.
 7. The Result lists what was copied, renamed, and moved into the Holding area. **The Holding area** section says how many files it now holds, when it was last added to, and how to restore one. Click **Done**.
 
-On `Rehearsal Replica`, in the Finder, open the `sync-drive Holding Area` folder: the deleted files are there in their original folders, with a `READ ME.txt` that says how to restore them. The moved folder is at its new place, not copied again.
+On `Rehearsal Replica`, in the Finder, open the `Drive Mirror Holding Area` folder: the deleted files are there in their original folders, with a `READ ME.txt` that says how to restore them. The moved folder is at its new place, not copied again.
 
 ## 6. Restore a file from the Holding area
 
-1. Copy one deleted file from `sync-drive Holding Area` on the Replica back to `Rehearsal Primary`, into its original folder. Dragging it from one drive to the other copies it. Do not move it back within the Replica: the next Update would treat it as deleted again.
+1. Copy one deleted file from `Drive Mirror Holding Area` on the Replica back to `Rehearsal Primary`, into its original folder. Dragging it from one drive to the other copies it. Do not move it back within the Replica: the next Update would treat it as deleted again.
 2. **Compare**. **Copies** lists the restored file as new. Approve it and apply.
 
 The copy in the Holding area stays there until the next Update whose deletions you approve.
@@ -108,7 +108,7 @@ The Holding area now holds only the file you just deleted.
 You do not need to try this. If the app crashes or is force-quit during an Update, the Primary stays read-only, which is safe: nothing can write to it. It stays read-only until it is ejected and connected again. For the rehearsal Primary, connecting it again means opening its disk image: eject `Rehearsal Primary` in the Finder, then run
 
 ```sh
-open ~/Library/Application\ Support/sync-drive-rehearsal/Primary.sparseimage
+open ~/Library/Application\ Support/drive-mirror-rehearsal/Primary.sparseimage
 ```
 
 On a real drive, unplug it and plug it back in.

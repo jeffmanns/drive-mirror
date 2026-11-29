@@ -1,7 +1,8 @@
 {
-  "name": "sync-drive",
+  "name": "drive-mirror",
+  "productName": "Drive Mirror",
   "version": "0.1.0",
-  "description": "Compare an everyday Primary drive against its Replica, and bring the Replica up to date on approval.",
+  "description": "Keep a Replica drive an exact, verified copy of the Primary, updated only on your approval.",
   "private": true,
   "type": "module",
   "engines": {

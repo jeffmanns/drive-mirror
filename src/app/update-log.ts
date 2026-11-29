@@ -56,7 +56,7 @@ export function updateLogText(entry: UpdateLogEntry): string {
   const overwritten = new Set(entry.overwritten.map((file) => file.path));
   const copied = entry.copied.filter((file) => !overwritten.has(file.path));
   const lines = [
-    "sync-drive Update log",
+    "Drive Mirror Update log",
     `Finished: ${formatDay(ended)} at ${formatTime(ended)}`,
     `Primary: "${pairing.primary.name}" (volume ID ${pairing.primary.id})`,
     `Replica: "${pairing.replica.name}" (volume ID ${pairing.replica.id})`,

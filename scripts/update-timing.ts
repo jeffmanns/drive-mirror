@@ -46,8 +46,8 @@ async function driveOf(path: string): Promise<string> {
 const mac = new MacDriveKind();
 const driveKind: DriveKind = { isSolidState: async (path) => mac.isSolidState(await driveOf(path)) };
 
-const primary = await mkdtemp(join(tmpdir(), "sync-drive-update-timing-"));
-const replicas = join(folder, `sync-drive-update-timing-${process.pid}`);
+const primary = await mkdtemp(join(tmpdir(), "drive-mirror-update-timing-"));
+const replicas = join(folder, `drive-mirror-update-timing-${process.pid}`);
 try {
   await mkdir(replicas);
   for (let i = 0; i < files; i += 1) {

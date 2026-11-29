@@ -7,7 +7,7 @@ after(removeTrees);
 
 describe("Drive kind on macOS", () => {
   it("tells whether the Mac's own disk is solid state", async () => {
-    // Every Mac that runs sync-drive has a solid-state disk of its own, but a virtual Mac may not say.
+    // Every Mac that runs Drive Mirror has a solid-state disk of its own, but a virtual Mac may not say.
     assert.notEqual(await new MacDriveKind().isSolidState("/"), false);
   });
 

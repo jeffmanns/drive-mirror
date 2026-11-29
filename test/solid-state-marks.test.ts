@@ -119,11 +119,11 @@ describe("A drive marked as solid state by the owner", () => {
 
 describe("The solid-state marks file", () => {
   it("is kept beside the Pairing", () => {
-    assert.equal(solidStateMarksFileBeside("/Mac/sync-drive/pairing.json"), "/Mac/sync-drive/solid-state-marks.json");
+    assert.equal(solidStateMarksFileBeside("/Mac/Drive Mirror/pairing.json"), "/Mac/Drive Mirror/solid-state-marks.json");
   });
 
   it("keeps the marked Volume IDs", async () => {
-    const file = join(await makeTree(), "sync-drive", "solid-state-marks.json");
+    const file = join(await makeTree(), "Drive Mirror", "solid-state-marks.json");
 
     await writeSolidStateMarks(file, ["REPLICA-ID"]);
 

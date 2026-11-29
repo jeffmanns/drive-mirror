@@ -7,8 +7,8 @@
  *   npm run rehearsal:app               open the app with the rehearsal's own Pairing, Exclusions and Update logs
  *   npm run rehearsal:remove            eject the drives and delete everything the rehearsal made
  *
- * Everything lives in one rehearsal folder, `~/Library/Application Support/sync-drive-rehearsal/`
- * (`SYNC_DRIVE_REHEARSAL_FOLDER` overrides it): the disk images, and the Pairing, Exclusions and Update
+ * Everything lives in one rehearsal folder, `~/Library/Application Support/drive-mirror-rehearsal/`
+ * (`DRIVE_MIRROR_REHEARSAL_FOLDER` overrides it): the disk images, and the Pairing, Exclusions and Update
  * logs of the app opened by `rehearsal:app`. So the rehearsal never touches the real Pairing or logs.
  * The chosen folder is only read, never written to.
  */
@@ -48,7 +48,7 @@ interface RehearsalRecord {
 const DEFAULT_NAMES: RehearsalNames = { primary: "Rehearsal Primary", replica: "Rehearsal Replica" };
 
 const REHEARSAL_FOLDER =
-  process.env.SYNC_DRIVE_REHEARSAL_FOLDER ?? join(homedir(), "Library", "Application Support", "sync-drive-rehearsal");
+  process.env.DRIVE_MIRROR_REHEARSAL_FOLDER ?? join(homedir(), "Library", "Application Support", "drive-mirror-rehearsal");
 
 const RECORD = "rehearsal.json";
 const PRIMARY_IMAGE = "Primary.sparseimage";
@@ -190,7 +190,7 @@ async function openApp(folder: string): Promise<void> {
   const app = spawn(join(project, "node_modules", ".bin", "electron"), [project], {
     stdio: "inherit",
     // The app keeps its Exclusions and Update logs beside this Pairing file (src/app/main.ts), so they land in the rehearsal folder too.
-    env: { ...env, SYNC_DRIVE_PAIRING_FILE: join(folder, "pairing.json") },
+    env: { ...env, DRIVE_MIRROR_PAIRING_FILE: join(folder, "pairing.json") },
   });
   await new Promise((resolve) => app.on("exit", resolve));
 }

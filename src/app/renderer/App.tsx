@@ -36,15 +36,15 @@ export function App() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const stop = window.syncDrive.onState(setState);
-    void window.syncDrive.state().then(setState);
+    const stop = window.driveMirror.onState(setState);
+    void window.driveMirror.state().then(setState);
     return stop;
   }, []);
 
   /** Sends an action, with the buttons disabled until it is done, so nothing is sent twice. */
   const send = (action: Action) => {
     setBusy(true);
-    void window.syncDrive.send(action).finally(() => setBusy(false));
+    void window.driveMirror.send(action).finally(() => setBusy(false));
   };
 
   if (state === undefined) return null;
@@ -102,7 +102,7 @@ function PairingScreen({ state, send, busy }: ScreenProps<PairingState>) {
     <>
       <h1>{replacing === undefined ? "Pair the drives" : "Re-pair the drives"}</h1>
       <p>
-        Connect the Primary and the Replica, and nothing else, then pick which one is the Primary. sync-drive lists external drives
+        Connect the Primary and the Replica, and nothing else, then pick which one is the Primary. Drive Mirror lists external drives
         and mounted disk images, and recognises them by volume ID, so renaming a drive later does not matter.
       </p>
       {state.drives.length > 0 && (
@@ -134,7 +134,7 @@ function PairingScreen({ state, send, busy }: ScreenProps<PairingState>) {
           <dl className="drives">
             <dt>Primary</dt>
             <dd>
-              "{summary.primary.name}" <span className="note">volume ID {summary.primary.id}. sync-drive only ever reads it.</span>
+              "{summary.primary.name}" <span className="note">volume ID {summary.primary.id}. Drive Mirror only ever reads it.</span>
             </dd>
             <dt>Replica</dt>
             <dd>
@@ -166,7 +166,7 @@ function StartScreen({ state, send, busy }: ScreenProps<StartState>) {
   const { primary, replica } = state.pairing;
   return (
     <>
-      <h1>sync-drive</h1>
+      <h1>Drive Mirror</h1>
       <dl className="drives">
         <dt>Primary</dt>
         <dd>

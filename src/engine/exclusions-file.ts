@@ -28,7 +28,7 @@ export async function readExclusions(file: string): Promise<string[]> {
   }
   const exclusions = typeof data === "object" && data !== null ? (data as { exclusions?: unknown }).exclusions : undefined;
   if (!Array.isArray(exclusions) || !exclusions.every((pattern) => typeof pattern === "string" && isAsSaved(pattern))) {
-    throw new Error(`The Exclusions saved in ${file} are damaged. Fix or delete that file, then open sync-drive again.`);
+    throw new Error(`The Exclusions saved in ${file} are damaged. Fix or delete that file, then open Drive Mirror again.`);
   }
   return exclusions as string[];
 }
